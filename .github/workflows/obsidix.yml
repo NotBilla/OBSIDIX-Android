@@ -14,11 +14,7 @@ jobs:
       - name: Apply OBSIDIX patch
         run: |
           set -e
-          # drop the old launcher icons (any format) so ours don't clash, then unpack the patch
-          find app_pojavlauncher/src/main/res -path '*mipmap*' -name 'ic_launcher*' -delete
-          unzip -o obsidix-patch3.zip
-          # app name
-          sed -i 's/"Amethyst (Debug)"/"OBSIDIX"/g; s/"app_name", "Amethyst"/"app_name", "OBSIDIX"/; s/"app_short_name", "Amethyst"/"app_short_name", "OBSIDIX"/' app_pojavlauncher/build.gradle
+          unzip -o obsidix-patch2.zip
           # remove leftovers from the first (standalone-activity) version
           rm -f app_pojavlauncher/src/main/java/app/obsidix/ObsidixActivity.java
           P=app_pojavlauncher/src/main/java/net/kdt/pojavlaunch
