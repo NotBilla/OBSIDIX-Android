@@ -13,12 +13,24 @@ jobs:
 
       - name: Apply OBSIDIX patch
         run: |
-          unzip -o obsidix-patch.zip
-          M=app_pojavlauncher/src/main/AndroidManifest.xml
-          grep -q ObsidixActivity "$M" || sed -i 's|</application>|    <activity android:name="app.obsidix.ObsidixActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />\n    </application>|' "$M"
-          sed -i 's/LauncherActivity\.class/app.obsidix.ObsidixActivity.class/' app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/TestStorageActivity.java
-          sed -i 's/CreateDocument("application\/zip")/CreateDocument()/' app_pojavlauncher/src/main/java/app/obsidix/ObsidixActivity.java
-          grep -n "Obsidix" "$M" app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/TestStorageActivity.java
+          set -e
+          # drop the old launcher icons (any format) so ours don't clash, then unpack the patch
+          find app_pojavlauncher/src/main/res -path '*mipmap*' -name 'ic_launcher*' -delete
+          unzip -o obsidix-patch3.zip
+          # app name
+          sed -i 's/"Amethyst (Debug)"/"OBSIDIX"/g; s/"app_name", "Amethyst"/"app_name", "OBSIDIX"/; s/"app_short_name", "Amethyst"/"app_short_name", "OBSIDIX"/' app_pojavlauncher/build.gradle
+          # remove leftovers from the first (standalone-activity) version
+          rm -f app_pojavlauncher/src/main/java/app/obsidix/ObsidixActivity.java
+          P=app_pojavlauncher/src/main/java/net/kdt/pojavlaunch
+          L=$P/LauncherActivity.java
+          if ! grep -q ObsidixHomeFragment "$L"; then
+            sed -i 's/MainMenuFragment\.class, null, "ROOT"/app.obsidix.ObsidixHomeFragment.class, null, "ROOT"/' "$L"
+            sed -i 's/\bf instanceof MainMenuFragment/(f instanceof MainMenuFragment || f instanceof app.obsidix.ObsidixHomeFragment)/; s/\bfragment instanceof MainMenuFragment/(fragment instanceof MainMenuFragment || fragment instanceof app.obsidix.ObsidixHomeFragment)/' "$L"
+            sed -i 's/MainMenuFragment\.class, MainMenuFragment\.TAG/app.obsidix.ObsidixHomeFragment.class, app.obsidix.ObsidixHomeFragment.TAG/' $P/fragments/LocalLoginFragment.java
+          fi
+          # undo the earlier version's start-activity redirect if present
+          sed -i 's/app\.obsidix\.ObsidixActivity\.class/LauncherActivity.class/' $P/TestStorageActivity.java
+          grep -n "Obsidix" "$L" $P/fragments/LocalLoginFragment.java
 
       - uses: actions/setup-java@v4
         with:
