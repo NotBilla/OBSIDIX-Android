@@ -1,0 +1,37 @@
+name: OBSIDIX build
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Apply OBSIDIX patch
+        run: |
+          unzip -o obsidix-patch.zip
+          M=app_pojavlauncher/src/main/AndroidManifest.xml
+          grep -q ObsidixActivity "$M" || sed -i 's|</application>|    <activity android:name="app.obsidix.ObsidixActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />\n    </application>|' "$M"
+          sed -i 's/LauncherActivity\.class/app.obsidix.ObsidixActivity.class/' app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/TestStorageActivity.java
+          grep -n "Obsidix" "$M" app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/TestStorageActivity.java
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: obsidix-debug-apk
+          path: app_pojavlauncher/build/outputs/apk/debug/*.apk
